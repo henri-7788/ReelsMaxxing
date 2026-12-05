@@ -28,6 +28,8 @@ services:
       RENDER_MINUTES: ${RENDER_MINUTES:-10}
       RENDER_LEAD_MINUTES: ${RENDER_LEAD_MINUTES:-15}
       PLAN_HOURS: ${PLAN_HOURS:-48}
+      STATS_INTERVAL_MINUTES: ${STATS_INTERVAL_MINUTES:-60}
+      STATS_MAX_CALLS: ${STATS_MAX_CALLS:-40}
     volumes:
       - reels-data:/data
     # For ENCODER=vaapi (Intel GPU) uncomment:

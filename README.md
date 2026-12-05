@@ -101,7 +101,7 @@ Facebook-Seite ist nicht nötig, die App muss aber einem Business-Portfolio geh�
 
 1. App vom Typ **Business** mit dem Anwendungsfall *Messaging und Content auf Instagram verwalten*.
 2. *Anwendungsfälle → Instagram API → Anpassen → API setup with Unified login*:
-   **Neue Konfiguration erstellen** (mindestens `instagram_basic` und `instagram_content_publish`,
+   **Neue Konfiguration erstellen** (mindestens `instagram_basic`, `instagram_content_publish` und für die Statistiken `instagram_manage_insights`,
    Werbekonto überspringbar), **Use this configuration**, als Weiterleitungs-URL
    `https://reels.deinedomain.de/api/instagram/callback` eintragen und speichern.
    Die Konfigurations-ID merken.
@@ -121,6 +121,29 @@ Facebook-Seite ist nicht nötig, die App muss aber einem Business-Portfolio geh�
 Deauthorize und Data deletion ruft Meta direkt vom Server auf. Deshalb in Cloudflare Access
 (wie bei `/media`) eine Bypass-Application für `reels.deinedomain.de/api/instagram` anlegen.
 Die drei Endpunkte sind durch den signierten `state` bzw. Metas `signed_request` geschützt.
+
+## Instagram-Statistiken
+
+Der Container holt selbst Statistiken über die offizielle Graph API (nur lesend), standardmäßig
+stündlich (`STATS_INTERVAL_MINUTES`, `0` = aus). Zu sehen unter **Statistiken** (Tabs *Instagram*
+und *Reels*), auf dem Dashboard (Ø Views pro Reel, Chart, Heatmap) und auf der Account-Seite.
+
+* **Pro Account**: Follower (Verlauf ab dem ersten Abruf), Views, Reichweite, interagierende Konten,
+  Interaktionen, Likes, Kommentare, Geteilt, Gespeichert, neue Follower und Entfolgungen pro Tag
+  (die letzten 30 Tage werden beim ersten Mal nachgeholt).
+* **Pro Reel** (alle Reels des Accounts, auch nicht über ReelsMaxxing gepostete): Views, Reichweite,
+  Likes, Kommentare, Geteilt, Gespeichert, Engagement-Rate, Ø Wiedergabedauer, Skip-Rate, Reposts und
+  der Verlauf seit dem Posten. Junge Reels werden stündlich aktualisiert, ältere seltener (ab 2 Tagen
+  alle 3 h, ab einer Woche alle 12 h, ab einem Monat täglich, ab 3 Monaten wöchentlich).
+* **Auswertungen**: beste Posting-Zeiten nach Ø Views, Ø Views und Engagement je Subreddit, Accounts
+  im Vergleich (Follower-Wachstum, Views, Ø Views pro Reel).
+* **Rate-Limits**: höchstens `STATS_MAX_CALLS` (40) Aufrufe pro Account und Durchlauf, kurze Pause
+  zwischen den Aufrufen. Meldet Meta über die Usage-Header mehr als 75 % Auslastung, hört der
+  Durchlauf für den Account auf, ab 90 % oder bei einem Rate-Limit-Fehler pausiert er eine Stunde.
+* **Berechtigung**: Views und Reichweite brauchen `instagram_manage_insights` in der Login-Konfiguration
+  der Meta-App (siehe oben, Schritt 2). Fehlt sie, zeigt die Statistik-Seite einen Hinweis; Follower,
+  Likes und Kommentare kommen trotzdem. Nach dem Hinzufügen den Account einmal neu verbinden.
+* Instagram liefert Insights mit bis zu 48 h Verzögerung; Follower-Zahlen pro Tag erst ab 100 Followern.
 
 ## API (für n8n)
 

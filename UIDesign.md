@@ -1029,8 +1029,10 @@ liefert. Neu im Backend dafür: `/ui-api/stats`, `/ui-api/system`, `/ui-api/sett
 
 Bewusst noch nicht enthalten, weil die Daten fehlen (siehe [Abschnitt 14](#14-offene-punkte-und-backend-bedarf)):
 
-* Views, Likes, Follower: Chart und Heatmap zählen stattdessen gepostete Reels, die dritte
-  Kennzahl ist „In Arbeit“.
+* ~~Views, Likes, Follower~~: seit den Instagram-Statistiken (`/ui-api/insights`, `app/insights.py`)
+  vorhanden. Statistiken: Tabs Instagram · Reels · Uploads · Posting-Zeiten · Quellen · Accounts im
+  Vergleich; Chart mit Views/Reichweite/Follower u. a., Heatmap „Ø Views“, KPI 3 „Ø Views pro Reel“.
+  Ohne Insights-Daten fällt alles auf die bisherigen Zählungen zurück.
 * Logs: abgeleitet aus dem Verlauf der Videos, keine eigene Ereignis-Tabelle.
 * Pipeline ohne Spalte „Gefunden“; „Geplant“ ist ein fertiges Video mit Slot.
 * Kalender zeigt die täglichen Zeiten und ist Lesesicht; Zeiten ändert man im Account.

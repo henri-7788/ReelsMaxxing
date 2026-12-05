@@ -58,6 +58,52 @@ CREATE TABLE IF NOT EXISTS presets (
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
 );
+-- Instagram statistics (app/insights.py). Follower count: last value of each local day.
+CREATE TABLE IF NOT EXISTS ig_followers (
+    account_id INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+    date TEXT NOT NULL,
+    followers INTEGER,
+    follows INTEGER,
+    media_count INTEGER,
+    taken_at TEXT NOT NULL,
+    PRIMARY KEY (account_id, date)
+);
+-- Account insights per local day (period=day, metric_type=total_value)
+CREATE TABLE IF NOT EXISTS ig_account_daily (
+    account_id INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+    date TEXT NOT NULL,
+    views INTEGER, reach INTEGER, accounts_engaged INTEGER, total_interactions INTEGER,
+    likes INTEGER, comments INTEGER, shares INTEGER, saves INTEGER,
+    follows INTEGER, unfollows INTEGER, profile_links_taps INTEGER,
+    fetched_at TEXT NOT NULL,
+    PRIMARY KEY (account_id, date)
+);
+-- Every Reel on the account (also ones not posted by us), latest numbers
+CREATE TABLE IF NOT EXISTS ig_media (
+    ig_media_id TEXT PRIMARY KEY,
+    account_id INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+    permalink TEXT, caption TEXT, thumbnail_url TEXT,
+    posted_at TEXT NOT NULL,
+    views INTEGER, reach INTEGER, likes INTEGER, comments INTEGER, shares INTEGER, saved INTEGER,
+    total_interactions INTEGER, avg_watch_ms INTEGER, skip_rate REAL, reposts INTEGER,
+    insights_at TEXT, listed_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ig_media_account ON ig_media(account_id, posted_at);
+-- Numbers of a Reel over time (growth curve)
+CREATE TABLE IF NOT EXISTS ig_media_history (
+    ig_media_id TEXT NOT NULL REFERENCES ig_media(ig_media_id) ON DELETE CASCADE,
+    taken_at TEXT NOT NULL,
+    views INTEGER, reach INTEGER, likes INTEGER, comments INTEGER, shares INTEGER, saved INTEGER,
+    PRIMARY KEY (ig_media_id, taken_at)
+);
+-- Sync state per account
+CREATE TABLE IF NOT EXISTS ig_sync (
+    account_id INTEGER PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE,
+    last_run TEXT, last_ok TEXT, error TEXT,
+    insights_denied TEXT,
+    paused_until TEXT,
+    daily_at TEXT
+);
 CREATE UNIQUE INDEX IF NOT EXISTS posts_reddit_unique ON posts(reddit_id);
 CREATE INDEX IF NOT EXISTS posts_account_slot ON posts(account_id, slot);
 """

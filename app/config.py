@@ -48,6 +48,10 @@ class Settings:
     render_lead_minutes: int = field(default_factory=lambda: int(os.getenv("RENDER_LEAD_MINUTES", "15")))
     # How far ahead renders are planned
     plan_hours: int = field(default_factory=lambda: int(os.getenv("PLAN_HOURS", "48")))
+    # Instagram statistics: minutes between two syncs (0 = off) and the most Graph API calls one
+    # account may use per sync. Meta allows far more; staying low keeps the accounts inconspicuous.
+    stats_interval_minutes: int = field(default_factory=lambda: int(os.getenv("STATS_INTERVAL_MINUTES", "60")))
+    stats_max_calls: int = field(default_factory=lambda: int(os.getenv("STATS_MAX_CALLS", "40")))
     # Folder with the built web UI (Next.js static export). Default: app/web
     web_dir: str = field(default_factory=lambda: os.getenv("WEB_DIR", ""))
 

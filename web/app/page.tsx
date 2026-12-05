@@ -1,13 +1,14 @@
 "use client"
 
-import { CalendarClock, ChevronRight, Loader, Send, TriangleAlert, Users } from "lucide-react"
+import { CalendarClock, ChevronRight, Eye, Loader, Send, TriangleAlert, Users } from "lucide-react"
 import Link from "next/link"
 import { useMemo } from "react"
 import { MiniPcCard, PerformanceCard, PostingTimesCard, statsPath } from "@/components/cards"
+import { useInsights } from "@/components/insights"
 import { KpiCard, type Kpi } from "@/components/charts/KpiCard"
 import { pipelineCounts, PostTable, usePostDrawer, VideoDrawer } from "@/components/posts"
 import { AccountDot, Banner, Card, CardHeader, EmptyState, SkeletonRows, StatusPill } from "@/components/ui/kit"
-import { dayKey, dayTimes, trend, type Account, type Post, type Stats } from "@/lib/api"
+import { dayKey, dayTimes, fmtCompact, trend, type Account, type Post, type Stats } from "@/lib/api"
 import { useApi, useData } from "@/lib/data"
 
 type Slot = { key: string; time: string; day: "heute" | "morgen"; account: Account; post?: Post }
@@ -33,6 +34,7 @@ function upcomingSlots(accounts: Account[], posts: Post[], limit: number): { nex
 export default function Dashboard() {
   const { accounts, account, accountId, posts, allPosts, system, loading, overview, error } = useData()
   const stats = useApi<Stats>(statsPath(accountId, 30), 60_000)
+  const ig = useInsights(accountId, 7)
   const drawer = usePostDrawer()
   const scope = useMemo(() => (account ? [account] : accounts), [account, accounts])
   const slots = useMemo(() => upcomingSlots(scope, allPosts, 6), [scope, allPosts])
@@ -48,7 +50,10 @@ export default function Dashboard() {
   const kpis: Kpi[] = [
     { label: "Gepostet (7 Tage)", value: s?.week.published ?? "–", icon: Send, delta: s ? trend(s.week.published, s.previous_week.published) : null },
     { label: "Geplant heute", value: `${open} / ${slots.today.length}`, icon: CalendarClock, note: slots.next[0] ? `nächster ${slots.next[0].day} um ${slots.next[0].time}` : "keine Slots" },
-    { label: "In Arbeit", value: inWork, icon: Loader, note: "rendert, bereit oder wird gepostet" },
+    // UIDesign.md 6.3: KPI 3 is "Ø Views pro Reel" as soon as Instagram numbers exist
+    ig.data?.reel_stats.avg_views != null
+      ? { label: "Ø Views pro Reel", value: fmtCompact(ig.data.reel_stats.avg_views), icon: Eye, delta: ig.data.reel_stats_previous.avg_views ? trend(ig.data.reel_stats.avg_views, ig.data.reel_stats_previous.avg_views) : null, note: `${ig.data.reel_stats.reels} Reels in 7 Tagen` }
+      : { label: "In Arbeit", value: inWork, icon: Loader, note: "rendert, bereit oder wird gepostet" },
     { label: "Fehlerquote", value: `${rate.toLocaleString("de-DE", { maximumFractionDigits: 1 })} %`, icon: TriangleAlert, delta: s && prevTotal ? trend(rate, prevRate) : null, lowerIsBetter: true, note: total ? "noch kein Vergleich" : "keine Posts in 7 Tagen" },
   ]
 
