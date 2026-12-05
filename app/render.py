@@ -1,12 +1,15 @@
 """Turns a downloaded Reddit video into an Instagram-ready 9:16 Reel with ffmpeg.
 
-Layout: the original video centered on a blurred copy of itself, an optional hook
-text at the top, and a small credit line for the original creator at an edge of the frame.
-Sizes and positions come from the account's preset (app/presets.py) and stay inside
-Instagram's safe zone (the app UI covers the top ~220 px and the bottom ~450 px).
-The blur is computed at quarter resolution to keep the Celeron N2930 fast enough.
+Layout: the original video (fitted or filling, zoomed, freely positioned) on a background
+(blurred copy of the video, solid color or gradient), an optional hook text and a small credit
+line for the original creator. Everything comes from the account's preset (app/presets.py),
+which the web editor lays out by drag and drop. Defaults stay inside Instagram's safe zone
+(the app UI covers the top ~220 px and the bottom ~450 px).
+The blur and the gradient are computed at quarter resolution to keep the Celeron N2930 fast enough.
 """
+import functools
 import logging
+import math
 import re
 import subprocess
 import threading
@@ -25,28 +28,93 @@ class RenderError(RuntimeError):
     pass
 
 
+def _color(hex_color: str, alpha: float | None = None) -> str:
+    """#RRGGBB -> ffmpeg color syntax, optionally with alpha."""
+    c = "0x" + hex_color.lstrip("#").upper()
+    return c if alpha is None else f"{c}@{alpha}"
+
+
+@functools.cache
+def drawtext_supports_align() -> bool:
+    """text_align (multi-line alignment) exists since ffmpeg 6.1; older builds left-align every line."""
+    try:
+        out = subprocess.run(["ffmpeg", "-hide_banner", "-h", "filter=drawtext"], capture_output=True, text=True, timeout=10).stdout
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return "text_align" in out
+
+
+def gradient_line(angle: float, w: int = W, h: int = H) -> tuple[float, float, float, float]:
+    """Start and end point of a CSS linear-gradient(<angle>deg) in a w x h box (same geometry as the browser)."""
+    a = math.radians(angle)
+    dx, dy = math.sin(a), -math.cos(a)
+    half = (abs(w * dx) + abs(h * dy)) / 2
+    cx, cy = w / 2, h / 2
+    return cx - dx * half, cy - dy * half, cx + dx * half, cy + dy * half
+
+
+def _background(st: dict) -> tuple[list[str], str]:
+    """Filter chains for the background and the label of the video branch."""
+    mode = st["bg_mode"]
+    if mode == "blur":
+        return [
+            "[0:v]fps=30,split=2[a][b]",
+            f"[a]scale={W // 4}:{H // 4}:force_original_aspect_ratio=increase,crop={W // 4}:{H // 4},"
+            f"boxblur={st['bg_blur']}:2,scale={W}:{H},setsar=1,eq=brightness={-st['bg_dim']}[bg]",
+        ], "[b]"
+    if mode == "color":
+        return ["[0:v]fps=30[b]", f"color=c={_color(st['bg_color'])}:s={W}x{H}:r=30,format=yuv420p[bg]"], "[b]"
+    # Gradient: computed once at quarter size on a padded canvas (gradients wants non-negative
+    # end points), cropped, scaled up and then repeated for every frame -> no per-frame cost.
+    q, pad = 4, 260
+    x0, y0, x1, y1 = (round(v / q) + pad for v in gradient_line(st["bg_angle"]))
+    cw, ch = W // q + 2 * pad, H // q + 2 * pad
+    return ["[0:v]fps=30[b]",
+            f"gradients=s={cw}x{ch}:r=30:c0={_color(st['bg_color'])}:c1={_color(st['bg_color2'])}:"
+            f"x0={x0}:y0={y0}:x1={x1}:y1={y1}:n=2:speed=0.00001,trim=end_frame=1,"
+            f"crop={W // q}:{H // q}:{pad}:{pad},scale={W}:{H}:flags=bicubic,format=yuv420p,setsar=1,"
+            f"loop=loop=-1:size=1:start=0,setpts=N/30/TB[bg]"], "[b]"
+
+
+def _anchor_x(x: int, align: str) -> str:
+    return {"left": f"{x}", "center": f"{x}-text_w/2", "right": f"{x}-text_w"}[align]
+
+
+def _text_effects(st: dict, prefix: str) -> str:
+    out = ""
+    if st.get(f"{prefix}_outline"):
+        color = st.get(f"{prefix}_outline_color", "#000000")
+        out += f":borderw={st[f'{prefix}_outline']}:bordercolor={_color(color)}"
+    if st.get(f"{prefix}_shadow"):
+        d = st[f"{prefix}_shadow"]
+        out += f":shadowx={d}:shadowy={d}:shadowcolor=black@0.6"
+    if drawtext_supports_align():
+        out += f":text_align={ {'left': 'L', 'center': 'C', 'right': 'R'}[st[f'{prefix}_align']] }"
+    return out
+
+
 def build_filter(hook_file: Path | None, credit_file: Path, vaapi: bool, style: dict | None = None) -> str:
     font = settings.font_file
     st = presets.normalize(style)
-    cx, cy = presets.CREDIT_POSITIONS[st["credit_position"]]
-    parts = [
-        "[0:v]fps=30,split=2[a][b]",
-        f"[a]scale={W // 4}:{H // 4}:force_original_aspect_ratio=increase,crop={W // 4}:{H // 4},"
-        f"boxblur=8:2,scale={W}:{H},setsar=1,eq=brightness=-0.08[bg]",
-        f"[b]scale={W}:{H}:force_original_aspect_ratio=decrease,setsar=1[fg]",
-        "[bg][fg]overlay=(W-w)/2:(H-h)/2[base]",
-    ]
+    parts, video = _background(st)
+    mode = "increase" if st["video_fit"] == "cover" else "decrease"
+    z = st["video_zoom"]
+    parts.append(f"{video}scale=w={round(W * z)}:h={round(H * z)}:force_original_aspect_ratio={mode}:"
+                 f"force_divisible_by=2,setsar=1[fg]")
+    parts.append(f"[bg][fg]overlay=x={st['video_x']}-w/2:y={st['video_y']}-h/2:shortest=1[base]")
     texts = []
     if hook_file is not None and st["hook_enabled"]:
         texts.append(f"drawtext=fontfile={font}:textfile={hook_file}:expansion=none:fontsize={st['hook_font_size']}:"
-                     f"fontcolor=white:line_spacing=14:box=1:boxcolor=black@{st['hook_box_opacity']}:boxborderw=26:"
-                     f"x=(w-text_w)/2:y={st['hook_top']}")
+                     f"fontcolor={_color(st['hook_color'])}:line_spacing={st['hook_line_spacing']}:"
+                     f"box=1:boxcolor={_color(st['hook_box_color'], st['hook_box_opacity'])}:boxborderw={st['hook_box_padding']}:"
+                     f"x={_anchor_x(st['hook_x'], st['hook_align'])}:y={st['hook_top']}" + _text_effects(st, "hook"))
     if st["credit_enabled"]:
         texts.append(f"drawtext=fontfile={font}:textfile={credit_file}:expansion=none:fontsize={st['credit_font_size']}:"
-                     f"fontcolor=white@0.9:box=1:boxcolor=black@{st['credit_box_opacity']}:boxborderw=12:x={cx}:y={cy}")
+                     f"fontcolor={_color(st['credit_color'], st['credit_opacity'])}:"
+                     f"box=1:boxcolor={_color(st['credit_box_color'], st['credit_box_opacity'])}:boxborderw=12:"
+                     f"x={_anchor_x(st['credit_x'], st['credit_align'])}:y={st['credit_y']}" + _text_effects(st, "credit"))
     texts.append("format=nv12,hwupload" if vaapi else "format=yuv420p")
-    chain = "[base]" + ",".join(texts) + "[v]"
-    parts.append(chain)
+    parts.append("[base]" + ",".join(texts) + "[v]")
     return ";".join(parts)
 
 

@@ -284,3 +284,8 @@ dialog.modal::backdrop { background: var(--overlay); }
   .app-frame { min-height: calc(100dvh - 48px); border-radius: var(--radius-xl); border: 1px solid var(--border); overflow: clip; }
   .app-frame .sidebar { height: calc(100dvh - 48px); top: 24px; }
 }
+
+/* Draggable layers in the reel editor (inside a frame scaled to ~0.4: sizes are in frame pixels) */
+.reel-layer:focus-visible { box-shadow: none; border-radius: 0; }
+.reel-layer:not([aria-pressed="true"]):hover { outline: 4px dashed rgb(59 130 246 / 0.7); outline-offset: -2px; }
+.reel-layer:not(.reel-bg) { touch-action: none; }

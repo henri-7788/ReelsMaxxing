@@ -52,9 +52,11 @@ def wrap_words(text: str, width: int) -> list[str]:
     return lines
 
 
-def hook_lines(title: str, width: int = 24, max_lines: int = 3) -> str:
+def hook_lines(title: str, width: int = 24, max_lines: int = 3, uppercase: bool = False) -> str:
     """Hook text for the top of the reel. Too long titles are cut after max_lines with an ellipsis."""
     title = clean_title(title)
+    if uppercase:
+        title = title.upper()
     lines = wrap_words(title, width)
     if len(lines) > max_lines:
         lines = lines[:max_lines]

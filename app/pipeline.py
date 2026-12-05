@@ -67,7 +67,7 @@ def _build(account: dict, item: dict, slot: str | None) -> tuple[int, str, str, 
             log.info("Post %s: Quelle r/%s/%s ist stumm", post_id, item["subreddit"], item["id"])
         style = account_style(account)
         media_file = f"{post_id}-{secrets.token_urlsafe(12)}.mp4"
-        hook = (hook_lines(item["title"], style["hook_chars_per_line"], style["hook_max_lines"])
+        hook = (hook_lines(item["title"], style["hook_chars_per_line"], style["hook_max_lines"], style["hook_uppercase"])
                 if account["hook_enabled"] and style["hook_enabled"] else None)
         credit = f"Video: u/{item['author']} · r/{item['subreddit']}"
         render.render(video, audio, settings.media_dir / media_file, hook, credit, work, style=style,
