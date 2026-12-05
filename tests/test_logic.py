@@ -78,3 +78,7 @@ def test_candidate_filters():
 def test_crosspost_video():
     post = {"secure_media": None, "crosspost_parent_list": [{"secure_media": {"reddit_video": {"fallback_url": "u"}}}]}
     assert extract_video(post)["fallback_url"] == "u"
+
+
+def test_hook_lines_uppercase():
+    assert hook_lines("Cute [OC] dog", uppercase=True) == "CUTE DOG"

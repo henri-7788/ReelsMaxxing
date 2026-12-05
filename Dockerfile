@@ -10,7 +10,8 @@ COPY web/ ./
 RUN npm run build
 
 # ---- Stage 2: runtime ------------------------------------------------------
-FROM python:3.12-slim
+# trixie: ffmpeg 7.x, needed for drawtext text_align (multi-line alignment of the hook text)
+FROM python:3.12-slim-trixie
 
 # ffmpeg for rendering, DejaVu font for text, Intel VAAPI driver (Bay Trail / Celeron N2930) for optional GPU encoding
 RUN apt-get update \

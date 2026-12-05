@@ -49,10 +49,41 @@ def test_silent_track_detected(tmp_path):
 def test_build_filter_uses_preset_positions(tmp_path):
     f = render.build_filter(tmp_path / "h.txt", tmp_path / "c.txt", False,
                             {"credit_position": "top_left", "hook_top": 400, "hook_font_size": 999})
-    assert "y=400" in f and "fontsize=96" in f  # clamped
+    assert "y=400" in f and "fontsize=120" in f  # clamped
     assert "x=54:y=240" in f
     default = render.build_filter(None, tmp_path / "c.txt", False)
-    assert "x=54:y=h-text_h-480" in default
+    assert "x=54:y=1415" in default and "boxblur=8:2" in default
+
+
+def test_build_filter_uses_free_layout(tmp_path):
+    f = render.build_filter(tmp_path / "h.txt", tmp_path / "c.txt", False, {
+        "hook_x": 100, "hook_align": "left", "hook_color": "#FFD400", "hook_outline": 4, "hook_shadow": 3,
+        "credit_x": 1000, "credit_y": 300, "credit_align": "right",
+        "video_fit": "cover", "video_zoom": 1.5, "video_x": 400, "video_y": 900, "bg_mode": "color", "bg_color": "#123456"})
+    assert "x=100:y=250" in f and "fontcolor=0xFFD400" in f and "borderw=4" in f and "shadowx=3" in f
+    assert "x=1000-text_w:y=300" in f
+    assert "scale=w=1620:h=2880:force_original_aspect_ratio=increase" in f
+    assert "overlay=x=400-w/2:y=900-h/2" in f
+    assert "color=c=0x123456" in f and "boxblur" not in f
+
+
+def test_gradient_line_matches_css():
+    assert render.gradient_line(180) == pytest.approx((540, 0, 540, 1920))
+    assert render.gradient_line(90) == pytest.approx((0, 960, 1080, 960))
+
+
+@pytest.mark.parametrize("bg", [{"bg_mode": "color"}, {"bg_mode": "gradient", "bg_angle": 135},
+                                {"bg_mode": "blur", "bg_blur": 14, "bg_dim": 0.3, "video_fit": "cover", "video_zoom": 0.6}])
+def test_render_background_modes(tmp_path, bg):
+    src = tmp_path / "v.mp4"
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc2=size=640x360:rate=25",
+                    "-t", "2", "-c:v", "libx264", "-preset", "ultrafast", str(src)], check=True)
+    style = {**bg, "hook_align": "left", "hook_x": 60, "hook_uppercase": True, "hook_outline": 3}
+    out = render.render(src, None, tmp_path / "out.mp4", "Hook\nzweite Zeile", "Video: u/x · r/y", tmp_path / "w", style=style)
+    assert "h264,video,1080,1920" in _probe(out)
+    dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(out)],
+                               capture_output=True, text=True, check=True).stdout)
+    assert 1.5 < dur < 2.6  # the endless color/gradient background stops with the video
 
 
 def test_parse_progress_line():

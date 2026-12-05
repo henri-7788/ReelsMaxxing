@@ -8,9 +8,22 @@ from app.main import app
 
 
 def test_normalize_clamps_and_fills():
-    st = presets.normalize({"hook_font_size": "500", "credit_position": "nowhere", "hook_box_opacity": 0.3})
-    assert st["hook_font_size"] == 96 and st["credit_position"] == "bottom_left" and st["hook_box_opacity"] == 0.3
+    st = presets.normalize({"hook_font_size": "500", "credit_position": "nowhere", "hook_box_opacity": 0.3,
+                            "bg_mode": "rainbow", "hook_color": "red", "bg_color": "#ff00aa", "video_zoom": True})
+    assert st["hook_font_size"] == 120 and st["hook_box_opacity"] == 0.3
+    assert st["credit_x"] == presets.DEFAULTS["credit_x"] and st["credit_align"] == "left"
+    assert st["bg_mode"] == "blur" and st["hook_color"] == "#FFFFFF" and st["bg_color"] == "#FF00AA"
+    assert st["video_zoom"] == 1.0
     assert presets.normalize(None) == presets.DEFAULTS
+
+
+def test_old_fixed_credit_positions_are_migrated():
+    assert presets.normalize({"credit_position": "top_right"})["credit_x"] == 1026
+    st = presets.normalize({"credit_position": "bottom_center", "credit_font_size": 40})
+    assert (st["credit_x"], st["credit_align"], st["credit_y"]) == (540, "center", 1920 - 480 - 33)
+    # once positioned by hand, the old field no longer wins
+    assert presets.normalize({"credit_position": "top_left", "credit_x": 300})["credit_x"] == 300
+    assert "credit_position" not in presets.normalize({"credit_position": "top_left"})
 
 
 def test_presets_are_global():
