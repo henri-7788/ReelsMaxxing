@@ -182,7 +182,7 @@ export default function CalendarPage() {
             <span />
             {days.map((d, i) => (
               <div key={i} className={`border-l border-line px-2 py-2.5 text-center ${dayKey(d) === today ? "bg-primary-50" : ""}`}>
-                <span className="overline">{DAYS[i]}</span>
+                <span className="eyebrow">{DAYS[i]}</span>
                 <span className={`block text-base font-semibold tabular ${dayKey(d) === today ? "text-primary-700" : "text-ink"}`}>{d.getDate()}</span>
               </div>
             ))}
@@ -223,7 +223,7 @@ export default function CalendarPage() {
         </Card>
       ) : effective === "month" ? (
         <Card pad={false} className="overflow-hidden">
-          <div className="grid grid-cols-7 border-b border-line">{DAYS.map((d) => <span key={d} className="overline py-2 text-center">{d}</span>)}</div>
+          <div className="grid grid-cols-7 border-b border-line">{DAYS.map((d) => <span key={d} className="eyebrow py-2 text-center">{d}</span>)}</div>
           <div className="grid grid-cols-7">
             {days.map((d, i) => {
               const inMonth = d.getMonth() === anchor.getMonth()
