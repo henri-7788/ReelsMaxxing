@@ -17,7 +17,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Redirect
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import autopilot, db, events, instagram, pipeline, presets, reddit, scheduler, stats, system
+from . import autopilot, db, events, insights, instagram, pipeline, presets, reddit, scheduler, stats, system
 from .config import settings
 from .reddit import RedditError
 
@@ -33,6 +33,7 @@ async def lifespan(_app: FastAPI):
     pipeline.cleanup_media()
     system.start_sampler()
     autopilot.start()
+    insights.start()
     yield
 
 
@@ -324,6 +325,30 @@ def ui_posts(limit: int = 200, account_id: int | None = None):
 @ui.get("/stats")
 def ui_stats(account_id: int | None = None, days: int = 30):
     return stats.summary(account_id, max(1, min(days, 366)))
+
+
+@ui.get("/insights")
+def ui_insights(account_id: int | None = None, days: int = 30):
+    """Instagram statistics (followers, views, Reels) collected by app/insights.py."""
+    return insights.summary(account_id, max(1, min(days, 366)))
+
+
+class InsightsRefreshBody(BaseModel):
+    account_id: int | None = None
+
+
+@ui.post("/insights/refresh")
+def ui_insights_refresh(body: InsightsRefreshBody | None = None):
+    started = insights.request_sync(body.account_id if body else None)
+    return {"started": started, "sync": insights.state()}
+
+
+@ui.get("/insights/media/{media_id}")
+def ui_insights_media(media_id: str):
+    d = insights.media_detail(media_id)
+    if not d:
+        raise HTTPException(404, "Reel nicht gefunden")
+    return d
 
 
 @ui.get("/system")

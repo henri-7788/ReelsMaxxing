@@ -245,7 +245,7 @@ select.field {
 .data-table td { padding: 12px 16px; border-top: 1px solid var(--border); vertical-align: middle; }
 .data-table tbody tr { transition: background-color 150ms; }
 .data-table tbody tr:hover td { background: var(--surface-hover); }
-.data-table .num { text-align: right; }
+.data-table .num { text-align: right; white-space: nowrap; }
 
 a.link { color: var(--text); text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 3px; }
 a.link:hover { color: var(--primary-700); text-decoration-color: currentColor; }

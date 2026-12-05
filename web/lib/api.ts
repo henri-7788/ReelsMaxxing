@@ -291,3 +291,92 @@ export function formatSlot(slot: string | null): string {
   if (same(tomorrow)) return `morgen ${time}`
   return `${String(d).padStart(2, "0")}.${String(m).padStart(2, "0")}. ${time}`
 }
+
+// ---- Instagram statistics (/ui-api/insights) -------------------------------
+export type DailyKey = "views" | "reach" | "accounts_engaged" | "total_interactions" | "likes" | "comments" | "shares" | "saves" | "follows" | "unfollows" | "profile_links_taps"
+
+export type Reel = {
+  ig_media_id: string
+  account_id: number
+  permalink: string | null
+  caption: string | null
+  thumbnail_url: string | null
+  posted_at: string
+  views: number | null
+  reach: number | null
+  likes: number | null
+  comments: number | null
+  shares: number | null
+  saved: number | null
+  interactions: number | null
+  /** Engagement rate in percent: interactions / reach */
+  er: number | null
+  avg_watch_s: number | null
+  skip_rate: number | null
+  reposts: number | null
+  insights_at: string | null
+  post_id: number | null
+  subreddit: string | null
+  title: string | null
+}
+
+export type ReelStats = { reels: number; avg_views: number | null; avg_er: number | null; avg_watch_s: number | null }
+
+export type InsightsAccount = {
+  account_id: number
+  name: string
+  username: string
+  connected: boolean
+  followers: number | null
+  followers_delta: number | null
+  media_count: number | null
+  reels_tracked: number
+  reels_window: number
+  views: number | null
+  avg_views: number | null
+  avg_er: number | null
+  last_ok: string | null
+  last_run: string | null
+  error: string | null
+  insights_denied: boolean
+  paused_until: string | null
+}
+
+export type InsightsSync = { running: boolean; last_run: number | null; next_run: number | null; interval_minutes: number; max_calls: number; manual_wait: number }
+
+export type Insights = {
+  days: number
+  configured: boolean
+  has_data: boolean
+  followers: number | null
+  followers_delta: number | null
+  totals: Record<DailyKey, number | null>
+  previous: Record<DailyKey, number | null>
+  reel_stats: ReelStats
+  reel_stats_previous: ReelStats
+  daily: ({ date: string; followers: number | null } & Record<DailyKey, number | null>)[]
+  reels: Reel[]
+  heatmap_views: number[][]
+  heatmap_reels: number[][]
+  subreddits: { account_id: number; subreddit: string; reels: number; total_views: number; avg_views: number | null; avg_er: number | null }[]
+  accounts: InsightsAccount[]
+  sync: InsightsSync
+}
+
+export type ReelHistory = { ig_media_id: string; posted_at: string; history: { taken_at: string; views: number | null; reach: number | null; likes: number | null; comments: number | null; shares: number | null; saved: number | null }[] }
+
+export function insightsPath(accountId: number | null, days: number) {
+  return `/insights?days=${days}${accountId ? `&account_id=${accountId}` : ""}`
+}
+
+/** 12.345 → "12.345", 1.234.567 → "1,2 Mio." */
+export function fmtCompact(n: number | null | undefined): string {
+  if (n == null) return "–"
+  if (Math.abs(n) >= 1e6) return `${(n / 1e6).toLocaleString("de-DE", { maximumFractionDigits: 1 })} Mio.`
+  if (Math.abs(n) >= 1e5) return `${Math.round(n / 1e3).toLocaleString("de-DE")} Tsd.`
+  return nf.format(Math.round(n))
+}
+
+export function fmtPct(n: number | null | undefined, digits = 1): string {
+  return n == null ? "–" : `${n.toLocaleString("de-DE", { maximumFractionDigits: digits })} %`
+}

@@ -14,7 +14,7 @@ export type Kpi = {
 }
 
 /** Four cells in a 2×2 grid with a cross of dividers, like the template. `row` puts them in one line on desktop. */
-export function KpiCard({ items, loading, row = false }: { items: Kpi[]; loading?: boolean; row?: boolean }) {
+export function KpiCard({ items, loading, row = false, vs = "Vorwoche" }: { items: Kpi[]; loading?: boolean; row?: boolean; vs?: string }) {
   return (
     <section className={`card relative grid grid-cols-2 ${row ? "lg:grid-cols-4" : ""}`} aria-label="Kennzahlen">
       {/* Cross of dividers that stops 20 px before the card edge, like the template */}
@@ -40,10 +40,10 @@ export function KpiCard({ items, loading, row = false }: { items: Kpi[]; loading
                   <span className={`font-medium tabular ${good ? "text-success" : "text-danger"}`}>
                     {up ? "+" : "−"}{Math.abs(k.delta).toLocaleString("de-DE", { maximumFractionDigits: 1 })} %
                   </span>
-                  <span className="hidden sm:inline">ggü. Vorwoche</span>
+                  <span className="hidden sm:inline">ggü. {vs}</span>
                 </span>
               ) : (
-                <span className="caption mt-1">{k.delta != null ? "unverändert ggü. Vorwoche" : k.note ?? "noch kein Vergleich"}</span>
+                <span className="caption mt-1">{k.delta != null ? `unverändert ggü. ${vs}` : k.note ?? "noch kein Vergleich"}</span>
               )}
             </div>
           </div>

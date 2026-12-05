@@ -1,11 +1,12 @@
 "use client"
 
-import { Eye, EyeOff, Film, Layers, Play, Plus, Send, TriangleAlert, X } from "lucide-react"
+import { Eye, EyeOff, Film, Layers, Sparkles, Users, Play, Plus, Send, TriangleAlert, X } from "lucide-react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react"
 import { PerformanceCard, PostingTimesCard, statsPath } from "@/components/cards"
 import { KpiCard } from "@/components/charts/KpiCard"
+import { TopReelsCard } from "@/components/insights"
 import { PostTable, usePostDrawer, VideoDrawer } from "@/components/posts"
 import { ConnectChecklist, ConnectOverlay, useInstagramConnect } from "@/components/InstagramConnect"
 import { PresetEditor } from "@/components/ReelEditor"
@@ -14,7 +15,7 @@ import { StartRun } from "@/components/StartRun"
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog"
 import { AccountAvatar, Card, CardHeader, ErrorState, Menu, Segmented, Skeleton, Switch, TonePill } from "@/components/ui/kit"
 import { useToast } from "@/components/ui/Toast"
-import { accountBody, api, dayKey, formatSlot, parseTimes, scheduleLabel, setWorkflow, tokenDaysLeft, trend, type Account, type Plan, type Post, type ScheduleMode, type Source, type Stats } from "@/lib/api"
+import { accountBody, api, dayKey, fmt, fmtCompact, insightsPath, type Insights, formatSlot, parseTimes, scheduleLabel, setWorkflow, tokenDaysLeft, trend, type Account, type Plan, type Post, type ScheduleMode, type Source, type Stats } from "@/lib/api"
 import { useApi, useData } from "@/lib/data"
 import type { Preset } from "@/lib/overlay"
 
@@ -167,6 +168,7 @@ export default function AccountPage() {
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const stats = useApi<Stats>(id ? statsPath(id, 30) : null, 60_000)
+  const ig = useApi<Insights>(id ? insightsPath(id, 7) : null, 5 * 60_000)
   const drawer = usePostDrawer()
 
   const load = useCallback(async (keepForm = false) => {
@@ -452,7 +454,13 @@ export default function AccountPage() {
 
       {tab === "overview" && (
         <>
-          <KpiCard row loading={stats.loading && !s} items={[
+          {/* UIDesign.md 6.3: Follower · Gepostet (7 Tage) · Ø Views · Videos auf Vorrat (without Instagram numbers: totals and errors) */}
+          <KpiCard row loading={stats.loading && !s} items={ig.data?.followers != null ? [
+            { label: "Follower", value: fmtCompact(ig.data.followers), icon: Users, note: ig.data.followers_delta != null ? `${ig.data.followers_delta >= 0 ? "+" : "−"}${fmt(Math.abs(ig.data.followers_delta))} in 7 Tagen` : "Verlauf entsteht ab heute" },
+            { label: "Gepostet (7 Tage)", value: s?.week.published ?? "–", icon: Send, delta: s ? trend(s.week.published, s.previous_week.published) : null },
+            { label: "Ø Views pro Reel", value: fmtCompact(ig.data.reel_stats.avg_views), icon: Sparkles, delta: ig.data.reel_stats.avg_views != null && ig.data.reel_stats_previous.avg_views ? trend(ig.data.reel_stats.avg_views, ig.data.reel_stats_previous.avg_views) : null, note: `${ig.data.reel_stats.reels} Reels in 7 Tagen` },
+            { label: "Videos auf Vorrat", value: ready, icon: Layers, note: "bereit oder Vorschau" },
+          ] : [
             { label: "Gepostet (7 Tage)", value: s?.week.published ?? "–", icon: Send, delta: s ? trend(s.week.published, s.previous_week.published) : null },
             { label: "Videos auf Vorrat", value: ready, icon: Layers, note: "bereit oder Vorschau" },
             { label: "Gepostet gesamt", value: s?.by_status.published ?? 0, icon: Film, note: "seit Anlage des Accounts" },
@@ -462,6 +470,7 @@ export default function AccountPage() {
             <PerformanceCard accountId={account.id} className="col-span-12 xl:col-span-7" />
             <PostingTimesCard accountId={account.id} account={account} className="col-span-12 xl:col-span-5" />
           </div>
+          {(ig.data?.reels.length ?? 0) > 0 && <TopReelsCard data={ig.data} loading={ig.loading} error={ig.error} reload={ig.reload} accountId={account.id} limit={5} />}
           <Card pad={false}>
             <div className="card-pad !pb-0"><CardHeader title="Letzte Videos"><button type="button" className="btn btn-sm" onClick={() => setTab("history")}>Verlauf</button></CardHeader></div>
             <PostTable posts={posts.slice(0, 5)} onOpen={drawer.open} showAccount={false} empty="Noch keine Videos für diesen Account." />
