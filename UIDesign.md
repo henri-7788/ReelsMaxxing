@@ -214,7 +214,7 @@ Zahlen immer mit `font-variant-numeric: tabular-nums`. Monospace (Platzhalter, L
 | `nav` | 14 / 20 px | 500 | `--text-2`, aktiv `--primary-600` | Sidebar-Einträge |
 | `label` | 13 / 18 px | 500 | `--text-label` | Formular-Labels, KPI-Bezeichnung |
 | `caption` | 12 / 16 px | 400 | `--text-3` | „von letzter Woche“, Achsen, Hinweise |
-| `overline` | 11 / 16 px, `letter-spacing: .08em`, Großbuchstaben | 500 | `--text-3` | „WEITERE“, „DARSTELLUNG“, Tabellenkopf |
+| `eyebrow` | 11 / 16 px, `letter-spacing: .08em`, Großbuchstaben | 500 | `--text-3` | „WEITERE“, „DARSTELLUNG“, Tabellenkopf |
 | `mono` | 12 / 18 px | 400 | `--text-2` | Logs, `{title}` |
 
 Auf Handys (< 640 px): `kpi` 24/32, `page-title` 18/26, sonst unverändert.
@@ -339,7 +339,7 @@ Von oben nach unten:
    * Kalender
    * Statistiken ▾ (Performance, Posting-Zeiten, Quellen)
    * Logs — Badge mit Fehleranzahl der letzten 24 h, nur wenn > 0
-4. Trennlinie, Überschrift **WEITERE** (`overline`)
+4. Trennlinie, Überschrift **WEITERE** (`eyebrow`)
    * Einstellungen ▾ (Zugänge, Bearbeitung, Automatisierung, Darstellung)
    * System (Mini-PC)
    * Hilfe & Doku
@@ -620,7 +620,7 @@ Gleiche Felder wie heute (`.field`), neu gestaltet:
 
 ### 6.13 Tabelle
 
-* Kopf: `overline`, `--surface-2`, 40 px hoch.
+* Kopf: `eyebrow`, `--surface-2`, 40 px hoch.
 * Zeilen: 56 px min., Trennlinie `--border`, Hover `--surface-hover`, ausgewählte Zeile
   `--primary-50`.
 * Zahlen rechtsbündig, `tabular-nums`.
