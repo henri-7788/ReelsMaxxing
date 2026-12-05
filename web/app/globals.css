@@ -140,7 +140,7 @@ button:disabled { cursor: not-allowed; }
 .kpi { font-size: 28px; line-height: 36px; font-weight: 500; color: var(--text); }
 .display { font-size: 32px; line-height: 40px; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
 .caption { font-size: 12px; line-height: 16px; color: var(--text-3); }
-.overline { font-size: 11px; line-height: 16px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-3); }
+.eyebrow { font-size: 11px; line-height: 16px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-3); }
 @media (max-width: 639px) {
   .kpi { font-size: 24px; line-height: 32px; }
   .page-title { font-size: 18px; line-height: 26px; }

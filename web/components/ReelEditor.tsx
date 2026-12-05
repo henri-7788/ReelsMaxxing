@@ -105,7 +105,7 @@ function Group({ title, on, onToggle, children }: { title: string; on: boolean; 
   return (
     <fieldset className="flex flex-col gap-4">
       <legend className="mb-3 flex w-full items-center justify-between gap-3">
-        <span className="overline">{title}</span>
+        <span className="eyebrow">{title}</span>
         <Switch checked={on} onChange={onToggle} label={`${title} anzeigen`}>{on ? "an" : "aus"}</Switch>
       </legend>
       {on ? children : <p className="hint">Wird nicht ins Video geschrieben.</p>}

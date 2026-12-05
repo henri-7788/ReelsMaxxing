@@ -125,13 +125,13 @@ function SidebarContent({ path, onNavigate, full = false }: { path: string; onNa
           </div>
         ))}
         <div className="my-3 border-t border-line" />
-        <div className="nav-text overline px-3 pb-1">Weitere</div>
+        <div className="nav-text eyebrow px-3 pb-1">Weitere</div>
         {OTHER_NAV.map((item) => <NavLink key={item.href} item={item} path={path} onClick={onNavigate} />)}
         <NavLink item={HELP} path={path} onClick={onNavigate} />
       </nav>
       <div className="flex flex-col gap-2 px-4 pb-5">
         <SystemLine />
-        <div className="nav-text overline px-3 pt-2">Darstellung</div>
+        <div className="nav-text eyebrow px-3 pt-2">Darstellung</div>
         <div className="nav-text px-1"><ThemeToggle /></div>
       </div>
     </div>
@@ -273,7 +273,7 @@ function SearchBox({ autoFocus = false, onDone }: { autoFocus?: boolean; onDone?
           ) : (
             groups.map((g) => (
               <div key={g.title}>
-                <div className="overline px-3 pb-1 pt-2">{g.title}</div>
+                <div className="eyebrow px-3 pb-1 pt-2">{g.title}</div>
                 {g.items.map((it) => (
                   <button key={it.key} type="button" className="flex h-9 w-full items-center rounded-lg px-3 text-left hover:bg-hover" onClick={() => go(it.href)}>
                     <span className="truncate text-ink">{it.label}</span>
@@ -388,7 +388,7 @@ function BottomTabs({ path }: { path: string }) {
               {rest.map((item) => <NavLink key={item.href} item={item} path={path} badge={badges[item.href]} onClick={() => setMore(false)} />)}
             </div>
             <div className="mt-4 flex items-center justify-between border-t border-line pt-4">
-              <span className="overline">Darstellung</span>
+              <span className="eyebrow">Darstellung</span>
               <ThemeToggle />
             </div>
           </div>
